@@ -16,7 +16,7 @@ The initial model-development priorities are maize and tomato, subject to suitab
 
 ## Current workspace status
 
-The Phase 0 Git baseline and Python 3.12 virtual environment are established. Docker Desktop and WSL2 were not available in the environment checks; firmware virtualization status remains unknown. PostgreSQL/PostGIS setup has not been installed or configured. See [recovery and setup notes](docs/RECOVERY.md).
+The Phase 0 Git baseline and Python 3.12 virtual environment are established. PostgreSQL 18.6 and PostGIS 3.6.2 are installed locally; `krishinetra_dev`, restricted migrator/app roles, and the migrator-owned `app` schema are configured and permission-tested. Application migrations and the post-migration backup/restore test remain pending. The GDAL_DATA warning remains unresolved. See [recovery and setup notes](docs/RECOVERY.md).
 
 ## Python environment
 
@@ -32,7 +32,7 @@ The project environment should report Python 3.12. No application dependencies a
 
 ## Database
 
-PostgreSQL with PostGIS is the required database. The local setup method is pending Phase 0 suitability checks: Docker Desktop/WSL2 if supported and suitable, otherwise a compatible native PostgreSQL/PostGIS installation. Do not use SQLite as the project database.
+PostgreSQL with PostGIS is the required database. The current local development database is `krishinetra_dev` on `127.0.0.1:5432`; see [recovery and setup notes](docs/RECOVERY.md) for roles, permissions, and recovery guidance. Do not use SQLite as the project database.
 
 ## Data and privacy
 

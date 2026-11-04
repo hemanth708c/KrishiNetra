@@ -1,6 +1,6 @@
 # Setup and recovery notes
 
-These instructions describe the Phase 0 baseline. Database setup and application dependency installation are pending. Do not download or use a dataset until its license and provenance have been reviewed.
+These instructions describe the Phase 0 baseline and the confirmed Phase 1 local database setup. Application dependencies and migrations are not yet installed. Do not download or use a dataset until its license and provenance have been reviewed.
 
 ## Clean checkout
 
@@ -15,7 +15,7 @@ These instructions describe the Phase 0 baseline. Database setup and application
    ```
 
 4. Recreate local configuration from the documented variable list when one is defined. Never restore secrets from Git history or commit an `.env` file.
-5. Restore or recreate PostgreSQL/PostGIS using the selected Phase 0 setup method and the matching database backup/migration instructions once those are established.
+5. Restore or recreate PostgreSQL/PostGIS using the documented local setup below. Apply application migrations after they are introduced; do not recreate existing extension objects.
 6. Restore approved datasets and model artifacts only from their documented, rights-reviewed sources. Keep raw data and generated weights outside Git.
 
 ## Git checkpoints
@@ -27,7 +27,40 @@ These instructions describe the Phase 0 baseline. Database setup and application
 
 ## Database recovery
 
-PostgreSQL with PostGIS is mandatory. Docker Desktop/WSL2 suitability and firmware virtualization are not yet confirmed, and a native installation is not currently detected. Select the local method before creating application tables. When configured, document the exact compatible PostgreSQL/PostGIS versions, database creation, migrations, backup, and restore commands here.
+### Confirmed local setup
+
+- Native Windows PostgreSQL **18.6** with PostGIS **3.6.2**.
+- Database: `krishinetra_dev`, local development endpoint `127.0.0.1:5432`.
+- PostGIS is enabled; `postgis_full_version()` and a spatial geometry check have succeeded.
+- Existing PostGIS schemas and objects are preserved. `public` remains owned by `pg_database_owner`; `topology` and `tiger` remain owned by `postgres`.
+- Existing `public` schema grants were inspected and left unchanged (USAGE to PUBLIC, no CREATE).
+- Login roles: `krishinetra_migrator` and `krishinetra_app`. Both are LOGIN, NOSUPERUSER, NOCREATEDB, and NOCREATEROLE, and have CONNECT on `krishinetra_dev`. Passwords are local-only; never put them in commands, source files, environment variables, logs, or Git. Use `psql`'s `\password` command to set a role password interactively, or `-W` to request a connection password prompt.
+- Schema `app` is owned by `krishinetra_migrator`. PUBLIC access to `app` is revoked; `krishinetra_app` has USAGE and no CREATE on this schema. No application tables existed before permission testing; the temporary permission probe was dropped and verified absent.
+- Default privileges for objects created by `krishinetra_migrator` in `app` grant `krishinetra_app` SELECT, INSERT, UPDATE, and DELETE on tables, and USAGE and SELECT on sequences.
+- Effective permissions were tested: the app role successfully performed SELECT, INSERT, UPDATE, and DELETE, including identity-sequence USAGE. Its CREATE TABLE in `app` and CREATE SCHEMA attempts were denied as expected. The temporary probe table was removed. These tests did not alter PostGIS-owned schemas or objects.
+- Full backup/restore verification is deferred until after the first application migration. Keep all backups outside the repository.
+
+Connect interactively without embedding credentials:
+
+```powershell
+& 'C:\Program Files\PostgreSQL\18\bin\psql.exe' -W -h 127.0.0.1 -p 5432 -U krishinetra_app -d krishinetra_dev
+```
+
+For migration administration, use the same command with `-U krishinetra_migrator`. Enter the password only at the interactive prompt. Do not use `postgres` as the application connection role.
+
+### Backup and restore checkpoint
+
+After the first migration and representative application data exist, create a custom-format backup outside the repository. `pg_dump -W` prompts for the selected database role's password:
+
+```powershell
+& 'C:\Program Files\PostgreSQL\18\bin\pg_dump.exe' -W -h 127.0.0.1 -p 5432 -U postgres -Fc -f '<backup-path-outside-repository>\krishinetra_dev.dump' krishinetra_dev
+```
+
+Restore only into a new, separate verification database; never overwrite the development database. Enable PostGIS there only if it is not included in the restored database, and do not drop or recreate extension-owned objects. Verify representative application rows, `postgis_full_version()`, and a spatial query before treating recovery as successful. Record the tested commands and outcome after that checkpoint. Database backups are private artifacts and must remain untracked.
+
+### GDAL_DATA diagnostic
+
+The GDAL_DATA warning remains unresolved. The machine-level `GDAL_DATA` points to `C:\Program Files\PostgreSQL\18\gdal-data`, and the directory exists, but the PostgreSQL service process environment was not inspected. No machine setting was changed and the service was not restarted. If investigating further, recheck `postgis_full_version()` through a local authenticated `psql` session. A service restart may be needed for a process to inherit an environment change, but requires explicit approval because it interrupts database availability. Do not change machine settings or restart the service without approval.
 
 ## Dataset and model recovery
 
