@@ -16,23 +16,24 @@ The initial model-development priorities are maize and tomato, subject to suitab
 
 ## Current workspace status
 
-The Phase 0 Git baseline and Python 3.12 virtual environment are established. PostgreSQL 18.6 and PostGIS 3.6.2 are installed locally; `krishinetra_dev`, restricted migrator/app roles, and the migrator-owned `app` schema are configured and permission-tested. Application migrations and the post-migration backup/restore test remain pending. The GDAL_DATA warning remains unresolved. See [recovery and setup notes](docs/RECOVERY.md).
+The Phase 0 Git baseline and Python 3.12 virtual environment are established. PostgreSQL 18.6 and PostGIS 3.6.2 are installed locally; `krishinetra_dev`, the `krishinetra_migrator` and `krishinetra_app` roles, and the migrator-owned `app` schema are configured and verified. The FastAPI backend foundation is implemented, dependencies are installed with `uv`, and `uv.lock` is maintained. Both roles passed connectivity checks. Alembic revision `0001_backend_foundation` is applied and verified in `app.alembic_version`; the existing PostGIS schemas and all five PostGIS extensions were verified present afterward. Phase 2 checks passed: 15 tests, Ruff, formatting, and Python compilation. Backup/restore verification remains pending, and the GDAL_DATA warning remains unresolved. See [recovery and setup notes](docs/RECOVERY.md).
 
 ## Python environment
 
-From the repository root in PowerShell:
+From the repository root in PowerShell, recreate the Python 3.12 environment and sync the locked dependencies:
 
 ```powershell
 py -3.12 -m venv .venv
 .\.venv\Scripts\Activate.ps1
-python --version
+python -m pip install 'uv>=0.6,<1'
+uv sync --locked --extra dev
 ```
 
-The project environment should report Python 3.12. No application dependencies are defined or installed yet.
+The project environment uses Python 3.12. Dependencies are declared in `pyproject.toml` and locked in `uv.lock`; update the lock deliberately with `uv lock`, then sync with `uv sync --locked --extra dev`.
 
 ## Database
 
-PostgreSQL with PostGIS is the required database. The current local development database is `krishinetra_dev` on `127.0.0.1:5432`; see [recovery and setup notes](docs/RECOVERY.md) for roles, permissions, and recovery guidance. Do not use SQLite as the project database.
+PostgreSQL with PostGIS is the required database. The local development database is `krishinetra_dev` on `127.0.0.1:5432`. Runtime and migration connectivity were verified for `krishinetra_app` and `krishinetra_migrator`, respectively. Revision `0001_backend_foundation` is recorded in `app.alembic_version`; see [recovery and setup notes](docs/RECOVERY.md) for permissions and recovery guidance. Do not use SQLite as the project database.
 
 ## Data and privacy
 

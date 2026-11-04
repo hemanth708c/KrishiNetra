@@ -1,6 +1,6 @@
 # Setup and recovery notes
 
-These instructions describe the Phase 0 baseline and the confirmed Phase 1 local database setup. Application dependencies and migrations are not yet installed. Do not download or use a dataset until its license and provenance have been reviewed.
+These instructions describe the Phase 0 baseline, confirmed Phase 1 local database setup, and Phase 2 backend foundation. Do not download or use a dataset until its license and provenance have been reviewed.
 
 ## Clean checkout
 
@@ -15,7 +15,7 @@ These instructions describe the Phase 0 baseline and the confirmed Phase 1 local
    ```
 
 4. Recreate local configuration from the documented variable list when one is defined. Never restore secrets from Git history or commit an `.env` file.
-5. Restore or recreate PostgreSQL/PostGIS using the documented local setup below. Apply application migrations after they are introduced; do not recreate existing extension objects.
+5. Restore or recreate PostgreSQL/PostGIS using the documented local setup below. Preserve existing extension objects; inspect the Alembic revision and apply only approved outstanding migrations.
 6. Restore approved datasets and model artifacts only from their documented, rights-reviewed sources. Keep raw data and generated weights outside Git.
 
 ## Git checkpoints
@@ -35,9 +35,11 @@ These instructions describe the Phase 0 baseline and the confirmed Phase 1 local
 - Existing PostGIS schemas and objects are preserved. `public` remains owned by `pg_database_owner`; `topology` and `tiger` remain owned by `postgres`.
 - Existing `public` schema grants were inspected and left unchanged (USAGE to PUBLIC, no CREATE).
 - Login roles: `krishinetra_migrator` and `krishinetra_app`. Both are LOGIN, NOSUPERUSER, NOCREATEDB, and NOCREATEROLE, and have CONNECT on `krishinetra_dev`. Passwords are local-only; never put them in commands, source files, environment variables, logs, or Git. Use `psql`'s `\password` command to set a role password interactively, or `-W` to request a connection password prompt.
+- Runtime connectivity with `krishinetra_app` and migration-role connectivity with `krishinetra_migrator` have both passed checks.
 - Schema `app` is owned by `krishinetra_migrator`. PUBLIC access to `app` is revoked; `krishinetra_app` has USAGE and no CREATE on this schema. No application tables existed before permission testing; the temporary permission probe was dropped and verified absent.
 - Default privileges for objects created by `krishinetra_migrator` in `app` grant `krishinetra_app` SELECT, INSERT, UPDATE, and DELETE on tables, and USAGE and SELECT on sequences.
 - Effective permissions were tested: the app role successfully performed SELECT, INSERT, UPDATE, and DELETE, including identity-sequence USAGE. Its CREATE TABLE in `app` and CREATE SCHEMA attempts were denied as expected. The temporary probe table was removed. These tests did not alter PostGIS-owned schemas or objects.
+- Alembic revision `0001_backend_foundation` is applied and verified in `app.alembic_version`. After migration, the existing PostGIS schemas and all five PostGIS extensions were verified present. The revision creates no domain tables.
 - Full backup/restore verification is deferred until after the first application migration. Keep all backups outside the repository.
 
 Connect interactively without embedding credentials:
@@ -61,6 +63,38 @@ Restore only into a new, separate verification database; never overwrite the dev
 ### GDAL_DATA diagnostic
 
 The GDAL_DATA warning remains unresolved. The machine-level `GDAL_DATA` points to `C:\Program Files\PostgreSQL\18\gdal-data`, and the directory exists, but the PostgreSQL service process environment was not inspected. No machine setting was changed and the service was not restarted. If investigating further, recheck `postgis_full_version()` through a local authenticated `psql` session. A service restart may be needed for a process to inherit an environment change, but requires explicit approval because it interrupts database availability. Do not change machine settings or restart the service without approval.
+
+## Backend foundation setup
+
+The API package lives under `services/api/krishinetra_api`. Python dependencies are declared in the root `pyproject.toml` and locked in `uv.lock`; dependencies are installed in the Python 3.12 `.venv` using `uv`.
+
+From the repository root in PowerShell, using the existing Python 3.12 `.venv`:
+
+```powershell
+.\.venv\Scripts\Activate.ps1
+python -m pip install 'uv>=0.6,<1'
+uv sync --locked --extra dev
+```
+
+When changing dependencies, update and review `uv.lock` with `uv lock`, then install exactly the locked set with `uv sync --locked --extra dev`.
+
+The application reads only non-secret connection settings: `KRISHINETRA_DB_HOST`, `KRISHINETRA_DB_PORT`, `KRISHINETRA_DB_NAME`, and `KRISHINETRA_DB_CONNECT_TIMEOUT`. Passwords are prompted with no echo using `getpass`, used to build a SQLAlchemy `URL.create()` value in memory, and must never be stored in environment variables, files, command arguments, logs, or Git. Do not create a `.env` file for credentials.
+
+Start the local API without reload; it prompts for the `krishinetra_app` password:
+
+```powershell
+python -m krishinetra_api
+```
+
+Phase 2 verification passed: 15 tests, Ruff linting, formatting, and Python compilation. Rerun checks with:
+
+```powershell
+uv run --locked --extra dev ruff check .
+uv run --locked --extra dev ruff format --check .
+uv run --locked --extra dev pytest
+```
+
+Alembic prompts for the `krishinetra_migrator` password. Its version table is configured in the existing `app` schema, and schema discovery is limited to `app`. Revision `0001_backend_foundation` is applied and verified in `app.alembic_version`; its upgrade and downgrade functions are no-ops and it creates no domain tables. Never create the existing schema or recreate PostGIS extensions, and do not run migrations against `public`, `topology`, or `tiger`.
 
 ## Dataset and model recovery
 

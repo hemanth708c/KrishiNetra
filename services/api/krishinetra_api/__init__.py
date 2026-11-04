@@ -1,0 +1,1 @@
+"""KrishiNetra API package."""

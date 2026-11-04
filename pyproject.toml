@@ -1,0 +1,44 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "krishinetra-api"
+version = "0.1.0"
+description = "FastAPI foundation for KrishiNetra"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  "fastapi>=0.115,<1",
+  "pydantic-settings>=2.6,<3",
+  "sqlalchemy>=2.0,<3",
+  "psycopg[binary]>=3.2,<4",
+  "uvicorn>=0.34,<1",
+  "alembic>=1.14,<2",
+]
+
+[project.optional-dependencies]
+dev = [
+  "httpx2>=2,<3",
+  "pytest>=8.3,<9",
+  "ruff>=0.9,<1",
+  "uv>=0.6,<1",
+]
+
+[tool.setuptools.packages.find]
+where = ["services/api"]
+
+[tool.pytest.ini_options]
+testpaths = ["services/api/tests"]
+pythonpath = ["services/api"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["services/api"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
