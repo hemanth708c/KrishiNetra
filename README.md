@@ -18,6 +18,8 @@ The initial model-development priorities are maize and tomato, subject to suitab
 
 The Phase 0 Git baseline and Python 3.12 virtual environment are established. PostgreSQL 18.6 and PostGIS 3.6.2 are installed locally; `krishinetra_dev`, the `krishinetra_migrator` and `krishinetra_app` roles, and the migrator-owned `app` schema are configured and verified. The FastAPI backend foundation is implemented, dependencies are installed with `uv`, and `uv.lock` is maintained. Both roles passed connectivity checks. Alembic revision `0001_backend_foundation` is applied and verified in `app.alembic_version`; the existing PostGIS schemas and all five PostGIS extensions were verified present afterward. Phase 2 checks passed: 15 tests, Ruff, formatting, and Python compilation. Backup/restore verification remains pending, and the GDAL_DATA warning remains unresolved. See [recovery and setup notes](docs/RECOVERY.md).
 
+Phase 3 adds typed SQLAlchemy models and an app-schema-only revision `0002_core_database_design`; the revision has **not** been applied. GeoAlchemy2 0.20.0 is declared and locked, and `uv sync --locked --extra dev` succeeded. The safe suite passed (45 passed, 2 skipped); PostgreSQL integration tests passed separately (2 passed, zero warnings). Ruff, formatting, compilation, and `git diff --check` passed. The model design and review notes are in [docs/DATABASE_DESIGN.md](docs/DATABASE_DESIGN.md).
+
 ## Python environment
 
 From the repository root in PowerShell, recreate the Python 3.12 environment and sync the locked dependencies:

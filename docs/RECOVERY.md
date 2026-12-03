@@ -1,6 +1,6 @@
 # Setup and recovery notes
 
-These instructions describe the Phase 0 baseline, confirmed Phase 1 local database setup, and Phase 2 backend foundation. Do not download or use a dataset until its license and provenance have been reviewed.
+These instructions describe the Phase 0 baseline, confirmed Phase 1 local database setup, Phase 2 backend foundation, and the unapplied Phase 3 database design. Do not download or use a dataset until its license and provenance have been reviewed.
 
 ## Clean checkout
 
@@ -78,6 +78,8 @@ uv sync --locked --extra dev
 
 When changing dependencies, update and review `uv.lock` with `uv lock`, then install exactly the locked set with `uv sync --locked --extra dev`.
 
+Phase 3 declares GeoAlchemy2 0.20.0 for PostgreSQL/PostGIS geography mappings; it is included in `uv.lock`, and `uv sync --locked --extra dev` succeeded. The safe suite passed (45 passed, 2 skipped), and the PostgreSQL integration tests passed separately (2 passed, zero warnings). Ruff, formatting, compilation, and `git diff --check` passed. Revision `0002_core_database_design` remains unapplied. See [DATABASE_DESIGN.md](DATABASE_DESIGN.md) for its tables, constraints, spatial behavior, privacy boundaries, and safe test procedure.
+
 The application reads only non-secret connection settings: `KRISHINETRA_DB_HOST`, `KRISHINETRA_DB_PORT`, `KRISHINETRA_DB_NAME`, and `KRISHINETRA_DB_CONNECT_TIMEOUT`. Passwords are prompted with no echo using `getpass`, used to build a SQLAlchemy `URL.create()` value in memory, and must never be stored in environment variables, files, command arguments, logs, or Git. Do not create a `.env` file for credentials.
 
 Start the local API without reload; it prompts for the `krishinetra_app` password:
@@ -95,6 +97,8 @@ uv run --locked --extra dev pytest
 ```
 
 Alembic prompts for the `krishinetra_migrator` password. Its version table is configured in the existing `app` schema, and schema discovery is limited to `app`. Revision `0001_backend_foundation` is applied and verified in `app.alembic_version`; its upgrade and downgrade functions are no-ops and it creates no domain tables. Never create the existing schema or recreate PostGIS extensions, and do not run migrations against `public`, `topology`, or `tiger`.
+
+Phase 3 adds revision `0002_core_database_design`, which creates only KrishiNetra-owned tables and indexes in the existing `app` schema. It does not create a schema or extension and has not been applied. Review the migration SQL before applying it with the migrator role.
 
 ## Dataset and model recovery
 
