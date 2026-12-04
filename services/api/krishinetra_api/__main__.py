@@ -4,13 +4,26 @@ import uvicorn
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
-from krishinetra_api.core.config import DatabaseSettings, runtime_database_url
+from krishinetra_api.core.config import (
+    AuthTokenSettings,
+    DatabaseSettings,
+    RuntimeSecuritySettings,
+    runtime_database_url,
+)
 from krishinetra_api.db.session import make_database_probe
 from krishinetra_api.main import create_app
 from krishinetra_api.security.prompts import secure_getpass
+from krishinetra_api.security.rate_limit import (
+    InMemoryRateLimiter,
+    validate_rate_limiter_configuration,
+)
 
 
 def run() -> None:
+    auth_settings = AuthTokenSettings()
+    runtime_security_settings = RuntimeSecuritySettings()
+    rate_limiter = InMemoryRateLimiter()
+    validate_rate_limiter_configuration(runtime_security_settings, rate_limiter)
     settings = DatabaseSettings()
     password = secure_getpass("Password for krishinetra_app: ")
     database_url = runtime_database_url(settings, password)
@@ -25,6 +38,10 @@ def run() -> None:
     application = create_app(
         make_database_probe(session_factory),
         shutdown_callback=engine.dispose,
+        session_factory=session_factory,
+        auth_token_settings=auth_settings,
+        rate_limiter=rate_limiter,
+        runtime_security_settings=runtime_security_settings,
     )
     uvicorn.run(application, host="127.0.0.1", port=8000, reload=False)
 

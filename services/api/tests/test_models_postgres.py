@@ -1,12 +1,12 @@
-"""Opt-in PostgreSQL/PostGIS integration tests against krishinetra_test only.
+"""Opt-in PostgreSQL/PostGIS integration tests against krishinetra_auth_test only.
 
-Provision the separate test database and its app schema/PostGIS extension first.
-The fixture checks for existing domain tables, creates them inside a transaction,
-and rolls the transaction back so the test database is left unchanged.
+The migrated app schema and PostGIS extension must already exist. The fixture
+checks them read-only, runs test rows inside a transaction, then rolls it back.
 """
 
 from __future__ import annotations
 
+import ipaddress
 import os
 from uuid import uuid4
 
@@ -19,10 +19,9 @@ from sqlalchemy import create_engine, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from krishinetra_api.core.config import DatabaseSettings, migration_database_url
-from krishinetra_api.db.base import Base
+from krishinetra_api.core.config import MIGRATION_ROLE, DatabaseSettings, migration_database_url
 from krishinetra_api.db.postgres_test_safety import (
-    APPROVED_TEST_DATABASE,
+    AUTH_TEST_DATABASE,
     prompted_migration_url,
     validate_postgres_test_target,
 )
@@ -56,49 +55,69 @@ DOMAIN_TABLES = (
 @pytest.fixture(scope="module")
 def pg_connection():
     safe_host = validate_postgres_test_target(
-        APPROVED_TEST_DATABASE, os.environ.get("KRISHINETRA_DB_HOST")
+        AUTH_TEST_DATABASE, os.environ.get("KRISHINETRA_DB_HOST")
     )
-    settings = DatabaseSettings(name=APPROVED_TEST_DATABASE, host=safe_host)
+    if safe_host != "127.0.0.1":
+        pytest.fail("PostgreSQL integration tests require host 127.0.0.1.")
+    settings = DatabaseSettings(name=AUTH_TEST_DATABASE, host=safe_host)
 
     url = prompted_migration_url(settings, secure_getpass, migration_database_url)
     engine = create_engine(url, pool_pre_ping=True, hide_parameters=True)
     connection = engine.connect()
-    transaction = connection.begin()
     try:
-        database_name = connection.scalar(text("SELECT current_database()"))
-        if database_name != APPROVED_TEST_DATABASE:
-            pytest.fail("Integration tests refused a database other than krishinetra_test.")
-        if not connection.scalar(
-            text("SELECT EXISTS (SELECT 1 FROM pg_namespace WHERE nspname = 'app')")
-        ):
-            pytest.fail("krishinetra_test must already contain the app schema.")
-        if not connection.scalar(
-            text("SELECT EXISTS (SELECT 1 FROM pg_extension WHERE extname = 'postgis')")
-        ):
-            pytest.fail(
-                "krishinetra_test must have PostGIS enabled; tests never install extensions."
-            )
+        with connection.begin():
+            connection.execute(text("SET TRANSACTION READ ONLY"))
+            database_name, role, server_address, server_port, read_only = connection.execute(
+                text("""
+                    SELECT current_database(), current_user, inet_server_addr()::text,
+                           inet_server_port(), current_setting('transaction_read_only')
+                """)
+            ).one()
+            try:
+                server_ip = ipaddress.ip_interface(server_address).ip
+            except ValueError:
+                server_ip = None
+            if (
+                database_name != AUTH_TEST_DATABASE
+                or role != MIGRATION_ROLE
+                or server_ip != ipaddress.IPv4Address("127.0.0.1")
+                or server_port != 5432
+                or read_only != "on"
+            ):
+                pytest.fail("Integration-test database preflight refused an unexpected target.")
 
-        existing = (
-            connection.execute(
-                text(
-                    "SELECT tablename FROM pg_tables "
-                    "WHERE schemaname = 'app' AND tablename = ANY(:table_names)"
-                ),
-                {"table_names": list(DOMAIN_TABLES)},
+            revision = connection.scalar(text("SELECT version_num FROM app.alembic_version"))
+            tables = set(
+                connection.execute(
+                    text("""
+                SELECT table_name FROM information_schema.tables
+                WHERE table_schema = 'app' AND table_type = 'BASE TABLE'
+            """)
+                ).scalars()
             )
-            .scalars()
-            .all()
-        )
-        if existing:
-            pytest.fail(
-                "krishinetra_test contains pre-existing domain tables; refusing to modify them."
-            )
+            postgis = connection.execute(
+                text("""
+                SELECT namespace.nspname, extension.extversion
+                FROM pg_extension AS extension
+                JOIN pg_namespace AS namespace ON namespace.oid = extension.extnamespace
+                WHERE extension.extname = 'postgis'
+            """)
+            ).first()
+            if revision != "0003_authentication_foundation":
+                pytest.fail(
+                    "krishinetra_auth_test must be at revision 0003_authentication_foundation."
+                )
+            if not set(DOMAIN_TABLES) <= tables:
+                pytest.fail("Required application tables are missing from app.")
+            if postgis != ("public", "3.6.2"):
+                pytest.fail("krishinetra_auth_test must have PostGIS 3.6.2 in public.")
 
-        Base.metadata.create_all(connection)
-        yield connection
+        transaction = connection.begin()
+        try:
+            yield connection
+        finally:
+            transaction.rollback()
     finally:
-        transaction.rollback()
         connection.close()
         engine.dispose()
 

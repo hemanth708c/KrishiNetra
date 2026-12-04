@@ -5,30 +5,38 @@ from unittest.mock import Mock
 import pytest
 
 from krishinetra_api.db.postgres_test_safety import (
+    APPROVED_TEST_DATABASE,
+    AUTH_TEST_DATABASE,
     prompted_migration_url,
     validate_postgres_test_target,
 )
 from krishinetra_api.security import prompts
 
 
+@pytest.mark.parametrize("database", [APPROVED_TEST_DATABASE, AUTH_TEST_DATABASE])
 @pytest.mark.parametrize("host", ["localhost", "127.0.0.1", "::1"])
-def test_accepts_approved_local_hosts(host: str) -> None:
-    assert validate_postgres_test_target("krishinetra_test", host) == host
+def test_accepts_approved_test_databases_and_local_hosts(database: str, host: str) -> None:
+    assert validate_postgres_test_target(database, host) == host
 
 
 @pytest.mark.parametrize("host", [None, "", "   ", "db.example.com", "192.168.1.20"])
 def test_rejects_missing_or_unapproved_hosts(host: str | None) -> None:
     with pytest.raises(ValueError, match="local host"):
-        validate_postgres_test_target("krishinetra_test", host)
+        validate_postgres_test_target(APPROVED_TEST_DATABASE, host)
 
 
 def test_rejects_wrong_database_even_with_local_host() -> None:
-    with pytest.raises(ValueError, match="krishinetra_test"):
+    with pytest.raises(ValueError, match="approved test database"):
         validate_postgres_test_target("krishinetra_dev", "127.0.0.1")
 
 
+def test_rejects_arbitrary_database_name() -> None:
+    with pytest.raises(ValueError, match="approved test database"):
+        validate_postgres_test_target("krishinetra_auth_test_copy", "127.0.0.1")
+
+
 def test_accepts_localhost_case_insensitively_and_normalizes_it() -> None:
-    assert validate_postgres_test_target("krishinetra_test", "LOCALHOST") == "localhost"
+    assert validate_postgres_test_target(APPROVED_TEST_DATABASE, "LOCALHOST") == "localhost"
 
 
 @pytest.mark.parametrize("enter", ["\r", "\n"])

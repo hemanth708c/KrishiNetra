@@ -1,5 +1,6 @@
 """Alembic environment restricted to KrishiNetra's app schema."""
 
+import os
 from logging.config import fileConfig
 
 from alembic import context
@@ -13,6 +14,12 @@ from krishinetra_api.core.config import (
 )
 from krishinetra_api.db.alembic_filter import include_name
 from krishinetra_api.db.base import Base
+from krishinetra_api.db.migration_safety import (
+    EXPECTED_DATABASE_ENV,
+    MigrationSafetyError,
+    run_guarded_migration,
+    validate_expected_database_setting,
+)
 from krishinetra_api.security.prompts import secure_getpass
 
 config = context.config
@@ -23,6 +30,11 @@ target_metadata = Base.metadata
 
 
 def run_migrations_offline() -> None:
+    expected_database = os.environ.get(EXPECTED_DATABASE_ENV)
+    if validate_expected_database_setting(expected_database):
+        raise MigrationSafetyError(
+            "Expected-database migration guard requires an online database connection."
+        )
     settings = DatabaseSettings()
     url = URL.create(
         drivername="postgresql+psycopg",
@@ -46,6 +58,8 @@ def run_migrations_offline() -> None:
 
 def run_migrations_online() -> None:
     settings = DatabaseSettings()
+    expected_database = os.environ.get(EXPECTED_DATABASE_ENV)
+    validate_expected_database_setting(expected_database)
     password = secure_getpass("Password for krishinetra_migrator: ")
     url = migration_database_url(settings, password)
     del password
@@ -55,18 +69,31 @@ def run_migrations_online() -> None:
         poolclass=pool.NullPool,
         hide_parameters=True,
     )
-    with connectable.connect() as connection:
-        context.configure(
-            connection=connection,
-            target_metadata=target_metadata,
-            include_schemas=True,
-            include_name=include_name,
-            version_table_schema="app",
-            compare_type=True,
-        )
-        with context.begin_transaction():
-            context.run_migrations()
-    connectable.dispose()
+    try:
+        with connectable.connect() as connection:
+
+            def configure_migrations() -> None:
+                context.configure(
+                    connection=connection,
+                    target_metadata=target_metadata,
+                    include_schemas=True,
+                    include_name=include_name,
+                    version_table_schema="app",
+                    compare_type=True,
+                )
+
+            def execute_migrations() -> None:
+                with context.begin_transaction():
+                    context.run_migrations()
+
+            run_guarded_migration(
+                connection,
+                expected_database,
+                configure_migrations,
+                execute_migrations,
+            )
+    finally:
+        connectable.dispose()
 
 
 if context.is_offline_mode():
