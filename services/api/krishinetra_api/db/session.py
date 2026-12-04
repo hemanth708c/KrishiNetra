@@ -1,10 +1,27 @@
 """SQLAlchemy session helpers."""
 
 from collections.abc import Callable, Generator
+from contextlib import contextmanager
 
 from fastapi import HTTPException, Request
 from sqlalchemy import text
 from sqlalchemy.orm import Session, sessionmaker
+
+
+@contextmanager
+def write_transaction(session: Session) -> Generator[None, None, None]:
+    """Commit/rollback cleanly whether or not a read query already autobegan a transaction."""
+    in_tx = getattr(session, "in_transaction", None)
+    if callable(in_tx) and in_tx():
+        try:
+            yield
+            session.commit()
+        except Exception:
+            session.rollback()
+            raise
+    else:
+        with session.begin():
+            yield
 
 
 def get_db(request: Request) -> Generator[Session, None, None]:

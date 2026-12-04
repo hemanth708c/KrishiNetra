@@ -1,13 +1,12 @@
 """Farmer profile business logic."""
 
-from collections.abc import Generator
-from contextlib import contextmanager
 from uuid import UUID, uuid4
 
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from krishinetra_api.db.session import write_transaction
 from krishinetra_api.models.farmer import FarmerProfile
 from krishinetra_api.models.user import User
 
@@ -18,21 +17,6 @@ class FarmerProfileNotFound(Exception):
 
 class FarmerProfileConflict(Exception):
     """Raised when creating a duplicate farmer profile for a user."""
-
-
-@contextmanager
-def _write_transaction(session: Session) -> Generator[None, None, None]:
-    in_tx = getattr(session, "in_transaction", None)
-    if callable(in_tx) and in_tx():
-        try:
-            yield
-            session.commit()
-        except Exception:
-            session.rollback()
-            raise
-    else:
-        with session.begin():
-            yield
 
 
 def get_farmer_profile(session: Session, *, user_id: UUID) -> FarmerProfile:
@@ -68,7 +52,7 @@ def create_farmer_profile(
         state=state,
     )
     try:
-        with _write_transaction(session):
+        with write_transaction(session):
             session.add(profile)
             session.flush()
     except IntegrityError:
@@ -90,7 +74,7 @@ def update_farmer_profile(
 ) -> FarmerProfile:
     """Update the authenticated user's own farmer profile transactionally."""
     profile = get_farmer_profile(session, user_id=user.id)
-    with _write_transaction(session):
+    with write_transaction(session):
         profile.farm_name = farm_name
         profile.village = village
         profile.taluk = taluk

@@ -1,8 +1,9 @@
-"""Non-secret database settings and role-specific SQLAlchemy URLs."""
+"""Non-secret database, auth, and storage settings."""
 
+from pathlib import Path
 from typing import Any, Literal
 
-from pydantic import SecretStr, ValidationError, field_validator
+from pydantic import Field, SecretStr, ValidationError, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy import URL
 
@@ -73,6 +74,15 @@ class RuntimeSecuritySettings(BaseSettings):
 
 class RateLimitConfigurationError(ValueError):
     """Raised when production rate limiting is not explicitly protected."""
+
+
+class ImageStorageSettings(BaseSettings):
+    """Configuration for private report image uploads and local development storage."""
+
+    model_config = SettingsConfigDict(env_prefix="KRISHINETRA_STORAGE_", extra="ignore")
+
+    local_root: Path = Path("storage/private-uploads")
+    max_upload_bytes: int = Field(default=5 * 1024 * 1024, ge=1, le=20 * 1024 * 1024)
 
 
 def _database_url(settings: DatabaseSettings, username: str, password: str) -> URL:
