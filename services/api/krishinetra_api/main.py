@@ -9,6 +9,8 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session, sessionmaker
 
 from krishinetra_api.api.routes.auth import router as auth_router
+from krishinetra_api.api.routes.crops import router as crops_router
+from krishinetra_api.api.routes.farmers import router as farmers_router
 from krishinetra_api.api.routes.health import create_health_router
 from krishinetra_api.core.config import (
     AuthTokenSettings,
@@ -59,6 +61,8 @@ def create_app(
     application.state.rate_limiter = rate_limiter
     application.include_router(create_health_router(database_probe))
     application.include_router(auth_router)
+    application.include_router(farmers_router)
+    application.include_router(crops_router)
 
     @application.exception_handler(RequestValidationError)
     async def validation_error_handler(_: Request, __: RequestValidationError) -> JSONResponse:

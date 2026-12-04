@@ -15,6 +15,13 @@ from krishinetra_api.security.tokens import InvalidAccessToken, decode_access_to
 _bearer = HTTPBearer(auto_error=False)
 
 
+def active_roles(user: User) -> set[str]:
+    """Return active (non-revoked) role names assigned to a user."""
+    return {
+        assignment.role for assignment in user.role_assignments if assignment.revoked_at is None
+    }
+
+
 def get_current_user(
     request: Request,
     credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(_bearer)],
@@ -48,4 +55,11 @@ def get_current_user(
             detail="Invalid access token.",
             headers={"WWW-Authenticate": "Bearer"},
         )
+    return user
+
+
+def require_farmer(user: Annotated[User, Depends(get_current_user)]) -> User:
+    """Require an authenticated user with an active farmer role assignment."""
+    if "farmer" not in active_roles(user):
+        raise HTTPException(status_code=403, detail="Farmer role required.")
     return user

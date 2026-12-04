@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from krishinetra_api.api.dependencies import get_current_user
+from krishinetra_api.api.dependencies import active_roles, get_current_user
 from krishinetra_api.api.schemas.auth import (
     CurrentUserResponse,
     LoginRequest,
@@ -133,9 +133,7 @@ def login(
 
 @router.get("/me", response_model=CurrentUserResponse)
 def current_user(user: Annotated[User, Depends(get_current_user)]) -> CurrentUserResponse:
-    roles = sorted(
-        {assignment.role for assignment in user.role_assignments if assignment.revoked_at is None}
-    )
+    roles = sorted(active_roles(user))
     return CurrentUserResponse(
         user_id=user.id,
         display_name=user.display_name,
