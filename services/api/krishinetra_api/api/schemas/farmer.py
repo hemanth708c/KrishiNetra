@@ -1,5 +1,6 @@
 """Farmer profile request and response schemas."""
 
+import math
 from datetime import datetime
 from typing import Annotated, Literal
 from uuid import UUID
@@ -48,6 +49,12 @@ class _FarmerProfileRequest(BaseModel):
     state: Annotated[str, StringConstraints(strict=True, min_length=1, max_length=80)] = Field(
         default="Karnataka", description="State name; defaults to Karnataka."
     )
+    farm_latitude: float | None = Field(
+        default=None, ge=-90.0, le=90.0, description="Optional verified farm latitude."
+    )
+    farm_longitude: float | None = Field(
+        default=None, ge=-180.0, le=180.0, description="Optional verified farm longitude."
+    )
 
     @field_validator("farm_name", "village", "taluk", "district")
     @classmethod
@@ -59,9 +66,26 @@ class _FarmerProfileRequest(BaseModel):
     def normalize_state(cls, value: str) -> str:
         return _normalize_required_text(value)
 
+    @field_validator("farm_latitude", "farm_longitude")
+    @classmethod
+    def validate_finite_coord(cls, value: float | None) -> float | None:
+        if value is not None and not math.isfinite(value):
+            raise ValueError("Coordinate must be a finite number.")
+        return value
+
+    @model_validator(mode="after")
+    def validate_coordinate_pair(self) -> "_FarmerProfileRequest":
+        if (self.farm_latitude is None) != (self.farm_longitude is None):
+            raise ValueError("Both farm_latitude and farm_longitude must be provided together.")
+        return self
+
 
 class FarmerProfileCreateRequest(_FarmerProfileRequest):
     """Payload to create the authenticated farmer's profile."""
+
+    preferred_language: Literal["en", "kn"] | None = Field(
+        default=None, description="Optional UI language preference ('en' or 'kn')."
+    )
 
 
 class FarmerProfileUpdateRequest(_FarmerProfileRequest):
@@ -88,6 +112,22 @@ class FarmerProfileUpdateRequest(_FarmerProfileRequest):
         return self
 
 
+class FarmerLocationUpdateRequest(BaseModel):
+    """Payload to save or update the authenticated farmer's verified farm coordinates."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    latitude: float = Field(ge=-90.0, le=90.0, description="Farm latitude (-90 to 90).")
+    longitude: float = Field(ge=-180.0, le=180.0, description="Farm longitude (-180 to 180).")
+
+    @field_validator("latitude", "longitude")
+    @classmethod
+    def validate_finite(cls, value: float) -> float:
+        if not math.isfinite(value):
+            raise ValueError("Coordinate must be a finite number.")
+        return value
+
+
 class FarmerProfileResponse(BaseModel):
     """Farmer profile view combined with safe user-facing identity fields."""
 
@@ -102,6 +142,8 @@ class FarmerProfileResponse(BaseModel):
     taluk: str | None
     district: str | None
     state: str
+    farm_latitude: float | None = None
+    farm_longitude: float | None = None
     created_at: datetime
     updated_at: datetime
 

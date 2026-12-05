@@ -7,6 +7,7 @@ from alembic import context
 from sqlalchemy import URL, create_engine, pool
 
 from krishinetra_api import models  # noqa: F401 - registers ORM models with Base.metadata
+from krishinetra_api.asgi import normalize_database_url
 from krishinetra_api.core.config import (
     MIGRATION_ROLE,
     DatabaseSettings,
@@ -60,9 +61,13 @@ def run_migrations_online() -> None:
     settings = DatabaseSettings()
     expected_database = os.environ.get(EXPECTED_DATABASE_ENV)
     validate_expected_database_setting(expected_database)
-    password = secure_getpass("Password for krishinetra_migrator: ")
-    url = migration_database_url(settings, password)
-    del password
+    explicit_url = os.environ.get("KRISHINETRA_MIGRATION_DATABASE_URL", "").strip()
+    if explicit_url:
+        url = normalize_database_url(explicit_url)
+    else:
+        password = secure_getpass("Password for krishinetra_migrator: ")
+        url = migration_database_url(settings, password)
+        del password
     connectable = create_engine(
         url,
         connect_args={"connect_timeout": settings.connect_timeout},

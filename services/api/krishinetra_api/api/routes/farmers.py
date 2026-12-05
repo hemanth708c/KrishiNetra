@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from krishinetra_api.api.dependencies import require_farmer
 from krishinetra_api.api.schemas.farmer import (
     ErrorResponse,
+    FarmerLocationUpdateRequest,
     FarmerProfileCreateRequest,
     FarmerProfileResponse,
     FarmerProfileUpdateRequest,
@@ -22,6 +23,7 @@ from krishinetra_api.services.farmers import (
     create_farmer_profile,
     get_farmer_profile,
     update_farmer_profile,
+    upsert_farmer_location,
 )
 
 router = APIRouter(prefix="/api/v1/farmers", tags=["farmers"])
@@ -45,6 +47,8 @@ def _to_response(user: User, profile: FarmerProfile) -> FarmerProfileResponse:
         taluk=profile.taluk,
         district=profile.district,
         state=profile.state,
+        farm_latitude=profile.farm_latitude,
+        farm_longitude=profile.farm_longitude,
         created_at=profile.created_at,
         updated_at=profile.updated_at,
     )
@@ -102,6 +106,9 @@ def create_my_farmer_profile(
             taluk=payload.taluk,
             district=payload.district,
             state=payload.state,
+            farm_latitude=payload.farm_latitude,
+            farm_longitude=payload.farm_longitude,
+            preferred_language=payload.preferred_language,
         )
     except FarmerProfileConflict as exc:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from None
@@ -140,6 +147,12 @@ def update_my_farmer_profile(
             state=payload.state,
             display_name=payload.display_name,
             preferred_language=payload.preferred_language,
+            farm_latitude=payload.farm_latitude,
+            farm_longitude=payload.farm_longitude,
+            update_coordinates=(
+                "farm_latitude" in payload.model_fields_set
+                or "farm_longitude" in payload.model_fields_set
+            ),
         )
     except FarmerProfileNotFound as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from None
@@ -147,5 +160,35 @@ def update_my_farmer_profile(
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="Farmer profile temporarily unavailable.",
+        ) from None
+    return _to_response(user, profile)
+
+
+@router.put(
+    "/me/location",
+    response_model=FarmerProfileResponse,
+    summary="Save or update verified farm coordinates",
+    description="Persist validated farm latitude and longitude for the authenticated farmer.",
+    responses={
+        **_AUTH_RESPONSES,
+        422: {"model": ErrorResponse, "description": "Invalid coordinates."},
+    },
+)
+def update_my_farm_location(
+    payload: FarmerLocationUpdateRequest,
+    user: Annotated[User, Depends(require_farmer)],
+    session: Annotated[Session, Depends(get_db)],
+) -> FarmerProfileResponse:
+    try:
+        profile = upsert_farmer_location(
+            session,
+            user=user,
+            latitude=payload.latitude,
+            longitude=payload.longitude,
+        )
+    except SQLAlchemyError:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Farmer location temporarily unavailable.",
         ) from None
     return _to_response(user, profile)

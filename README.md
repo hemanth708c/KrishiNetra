@@ -41,6 +41,7 @@ PostgreSQL with PostGIS is the required database. The local development database
 
 Do not commit credentials, `.env` files, raw farmer images, downloaded datasets, model weights, or generated artifacts. Keep dataset manifests with the project and store data files outside Git. Demo records must clearly distinguish simulated data, actual model predictions, weather-derived risk assessments, and expert-validated findings.
 
-## Recovery
+## Recovery & Setup Guides
 
-For clean-checkout, local environment, database, and data recovery guidance, see [docs/RECOVERY.md](docs/RECOVERY.md). Keep phase checkpoints in Git and follow the ignore rules before adding local data.
+- For clean-checkout, local environment, database, and data recovery guidance, see [docs/RECOVERY.md](docs/RECOVERY.md).
+- For ML environment, 14-crop seeding, model training/evaluation, and local full-stack startup instructions, see [docs/ML_AND_SETUP_GUIDE.md](docs/ML_AND_SETUP_GUIDE.md).

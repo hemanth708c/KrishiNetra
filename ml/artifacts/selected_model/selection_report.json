@@ -1,0 +1,107 @@
+{
+  "selected_architecture": "resnet50",
+  "selection_criteria": [
+    "held_out_test_macro_f1",
+    "held_out_test_accuracy",
+    "expected_calibration_error",
+    "cpu_gpu_inference_latency"
+  ],
+  "selected_metrics": {
+    "architecture": "resnet50",
+    "best_epoch": 5,
+    "best_val_loss": 0.009583,
+    "best_val_accuracy": 0.996966,
+    "total_train_seconds": 2898.83,
+    "peak_gpu_memory_mb": 1039.91,
+    "test_accuracy": 0.9978,
+    "test_macro_precision": 0.9978,
+    "test_macro_recall": 0.9978,
+    "test_macro_f1": 0.9978,
+    "test_weighted_f1": 0.9978,
+    "test_ece": 0.0012,
+    "cpu_latency": {
+      "device": "cpu",
+      "model_size_mb": 90.259,
+      "warmup_runs": 5,
+      "timed_runs": 30,
+      "p50_ms": 52.196,
+      "p95_ms": 56.502
+    },
+    "gpu_latency": {
+      "device": "cuda",
+      "model_size_mb": 90.259,
+      "warmup_runs": 10,
+      "timed_runs": 50,
+      "p50_ms": 5.554,
+      "p95_ms": 9.567
+    },
+    "weights_path": "ml\\artifacts\\runs\\resnet50\\model.pt",
+    "metadata_path": "ml\\artifacts\\runs\\resnet50\\metadata.json"
+  },
+  "candidates": [
+    {
+      "architecture": "resnet50",
+      "best_epoch": 5,
+      "best_val_loss": 0.009583,
+      "best_val_accuracy": 0.996966,
+      "total_train_seconds": 2898.83,
+      "peak_gpu_memory_mb": 1039.91,
+      "test_accuracy": 0.9978,
+      "test_macro_precision": 0.9978,
+      "test_macro_recall": 0.9978,
+      "test_macro_f1": 0.9978,
+      "test_weighted_f1": 0.9978,
+      "test_ece": 0.0012,
+      "cpu_latency": {
+        "device": "cpu",
+        "model_size_mb": 90.259,
+        "warmup_runs": 5,
+        "timed_runs": 30,
+        "p50_ms": 52.196,
+        "p95_ms": 56.502
+      },
+      "gpu_latency": {
+        "device": "cuda",
+        "model_size_mb": 90.259,
+        "warmup_runs": 10,
+        "timed_runs": 50,
+        "p50_ms": 5.554,
+        "p95_ms": 9.567
+      },
+      "weights_path": "ml\\artifacts\\runs\\resnet50\\model.pt",
+      "metadata_path": "ml\\artifacts\\runs\\resnet50\\metadata.json"
+    },
+    {
+      "architecture": "efficientnet_b0",
+      "best_epoch": 4,
+      "best_val_loss": 0.010924,
+      "best_val_accuracy": 0.996056,
+      "total_train_seconds": 2118.44,
+      "peak_gpu_memory_mb": 765.65,
+      "test_accuracy": 0.997,
+      "test_macro_precision": 0.997,
+      "test_macro_recall": 0.997,
+      "test_macro_f1": 0.997,
+      "test_weighted_f1": 0.997,
+      "test_ece": 0.0009,
+      "cpu_latency": {
+        "device": "cpu",
+        "model_size_mb": 15.74,
+        "warmup_runs": 5,
+        "timed_runs": 30,
+        "p50_ms": 19.726,
+        "p95_ms": 21.166
+      },
+      "gpu_latency": {
+        "device": "cuda",
+        "model_size_mb": 15.74,
+        "warmup_runs": 10,
+        "timed_runs": 50,
+        "p50_ms": 8.287,
+        "p95_ms": 14.932
+      },
+      "weights_path": "ml\\artifacts\\runs\\efficientnet_b0\\model.pt",
+      "metadata_path": "ml\\artifacts\\runs\\efficientnet_b0\\metadata.json"
+    }
+  ]
+}

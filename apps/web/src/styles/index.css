@@ -1,0 +1,159 @@
+@import "tailwindcss";
+@import "leaflet/dist/leaflet.css";
+
+@layer base {
+  :root {
+    --kn-bg: #0a0a0a;
+    --kn-surface: #111111;
+    --kn-elevated: rgba(255, 255, 255, 0.03);
+    --kn-gold: #a78b71;
+    --kn-gold-light: #c9b8a0;
+    --kn-gold-highlight: #e8d5b7;
+    --kn-text: #f5f5f5;
+    --kn-text-muted: #a1a1aa;
+    --kn-border: rgba(255, 255, 255, 0.1);
+    --kn-border-gold: rgba(167, 139, 113, 0.28);
+    --kn-ease: cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  html {
+    color-scheme: dark;
+    background-color: var(--kn-bg);
+  }
+
+  body {
+    font-family:
+      "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+    background-color: var(--kn-bg);
+    color: var(--kn-text);
+  }
+
+  .font-editorial {
+    font-family: "Playfair Display", Georgia, Cambria, "Times New Roman", serif;
+    letter-spacing: -0.02em;
+  }
+
+  .text-editorial-hero {
+    font-size: clamp(2.25rem, 4.8vw, 4rem);
+    line-height: 1.08;
+  }
+
+  .text-editorial-title {
+    font-size: clamp(1.625rem, 2.6vw, 2.35rem);
+    line-height: 1.15;
+  }
+
+  .text-editorial-subtitle {
+    font-size: clamp(0.95rem, 1.2vw, 1.05rem);
+    line-height: 1.6;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--kn-gold-highlight);
+    outline-offset: 2px;
+  }
+}
+
+.kn-dot-grid {
+  background-image: radial-gradient(rgba(232, 213, 183, 0.11) 1px, transparent 1px);
+  background-size: 26px 26px;
+}
+
+.kn-ambient-glow {
+  background: radial-gradient(
+    ellipse 70% 50% at 50% 0%,
+    rgba(167, 139, 113, 0.12),
+    rgba(10, 10, 10, 0) 70%
+  );
+}
+
+.kn-glass {
+  background: rgba(255, 255, 255, 0.03);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.kn-glass-gold {
+  background: rgba(255, 255, 255, 0.03);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(167, 139, 113, 0.28);
+}
+
+.kn-nav-clear {
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  filter: none;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  transition:
+    backdrop-filter 220ms var(--kn-ease),
+    -webkit-backdrop-filter 220ms var(--kn-ease);
+}
+
+.kn-nav-glass {
+  background: rgba(255, 255, 255, 0.02);
+  backdrop-filter: blur(6px) saturate(180%);
+  -webkit-backdrop-filter: blur(6px) saturate(180%);
+  filter: none;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  transition:
+    backdrop-filter 220ms var(--kn-ease),
+    -webkit-backdrop-filter 220ms var(--kn-ease);
+}
+
+/* Dark aesthetic treatment for OpenStreetMap tiles in Leaflet */
+.kn-dark-map .leaflet-tile-pane {
+  filter: grayscale(100%) invert(92%) contrast(92%) brightness(85%);
+}
+
+.kn-dark-map .leaflet-control-attribution {
+  background: rgba(10, 10, 10, 0.78) !important;
+  color: #a1a1aa !important;
+}
+
+.kn-dark-map .leaflet-control-attribution a {
+  color: #c9b8a0 !important;
+}
+
+.kn-crop-card {
+  transition:
+    transform 220ms var(--kn-ease),
+    border-color 220ms var(--kn-ease),
+    background-color 220ms var(--kn-ease),
+    box-shadow 220ms var(--kn-ease);
+}
+
+.kn-crop-card:hover,
+.kn-crop-card:focus-visible {
+  transform: translateY(-6px) scale(1.01);
+  border-color: rgba(232, 213, 183, 0.55);
+  background-color: rgba(255, 255, 255, 0.055);
+  box-shadow: 0 12px 28px -10px rgba(167, 139, 113, 0.25);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kn-crop-card {
+    transition:
+      border-color 220ms var(--kn-ease),
+      background-color 220ms var(--kn-ease);
+  }
+
+  .kn-crop-card:hover,
+  .kn-crop-card:focus-visible {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

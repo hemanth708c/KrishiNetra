@@ -1,0 +1,42 @@
+services:
+  - type: web
+    name: krishinetra-api
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: standard # 2 GB RAM / 1 vCPU required for PyTorch ResNet50 (~779 MB RSS at load)
+    healthCheckPath: /health/live
+    disk:
+      name: krishinetra-private-uploads
+      mountPath: /var/data/krishinetra-uploads
+      sizeGB: 5
+    envVars:
+      - key: KRISHINETRA_RUNTIME_ENVIRONMENT
+        value: production
+      - key: KRISHINETRA_RUNTIME_TRUSTED_INGRESS_RATE_LIMITING
+        value: "true"
+      - key: KRISHINETRA_RUNTIME_CORS_ALLOWED_ORIGINS
+        sync: false # Set to https://<your-vercel-domain>.vercel.app
+      - key: KRISHINETRA_DATABASE_URL
+        sync: false # Set to dedicated production PostgreSQL+PostGIS URL
+      - key: KRISHINETRA_AUTH_SIGNING_SECRET
+        generateValue: true
+      - key: KRISHINETRA_AUTH_ISSUER
+        value: krishinetra-api
+      - key: KRISHINETRA_AUTH_AUDIENCE
+        value: krishinetra-client
+      - key: KRISHINETRA_STORAGE_LOCAL_ROOT
+        value: /var/data/krishinetra-uploads
+      - key: KRISHINETRA_STORAGE_MAX_UPLOAD_BYTES
+        value: "5242880"
+      - key: KRISHINETRA_MODEL_ARTIFACT_DIR
+        value: ml/artifacts/selected_model
+      - key: KRISHINETRA_MODEL_WEIGHTS_FILENAME
+        value: model.pt
+      - key: KRISHINETRA_MODEL_METADATA_FILENAME
+        value: metadata.json
+      - key: KRISHINETRA_MODEL_CONFIDENCE_THRESHOLD
+        value: "0.70"
+      - key: KRISHINETRA_MODEL_DEVICE
+        value: cpu
+      - key: KRISHINETRA_WEATHER_PROVIDER_BASE_URL
+        value: https://api.open-meteo.com/v1/forecast

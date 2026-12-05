@@ -66,17 +66,27 @@ ml/outputs/
 ml/runs/
 ml/checkpoints/
 ml/models/
+ml/artifacts/*
 *.pt
+!ml/artifacts/selected_model/
+!ml/artifacts/selected_model/**
+!ml/artifacts/evaluation/
+!ml/artifacts/evaluation/**
 *.pth
 *.ckpt
 *.onnx
 *.safetensors
 *.tflite
 
-# Local database files and backups
+# Local database files, secrets, archives, and deployment state
 *.sqlite
 *.sqlite3
 *.db
 *.dump
 *.backup
 *.bak
+.neon
+password.txt
+archive.zip
+apps/web/.vercel/
+~$*.docx

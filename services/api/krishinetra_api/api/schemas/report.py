@@ -18,7 +18,8 @@ class ReportCreateRequest(BaseModel):
         description="Optional active crop variety ID belonging to the selected crop.",
     )
     submission_type: Literal["disease", "pest"] = Field(
-        description="Whether the submission reports a crop disease or pest infestation."
+        default="disease",
+        description="Whether the submission reports a crop disease or pest infestation.",
     )
     description: (
         Annotated[str, StringConstraints(strict=True, min_length=1, max_length=4000)] | None
@@ -36,6 +37,14 @@ class ReportCreateRequest(BaseModel):
         if not normalized:
             raise ValueError("Description must not be blank when provided.")
         return normalized
+
+
+class ReportCropUpdateRequest(BaseModel):
+    """Payload to update a report's selected crop after a model crop-mismatch prompt."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    crop_id: UUID = Field(description="Confirmed active crop ID from the crop catalogue.")
 
 
 class ReportResponse(BaseModel):

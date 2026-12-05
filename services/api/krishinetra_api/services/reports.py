@@ -5,10 +5,11 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from uuid import UUID, uuid4
 
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session, selectinload
 
 from krishinetra_api.db.session import write_transaction
+from krishinetra_api.models.prediction import Prediction
 from krishinetra_api.models.report import Report
 from krishinetra_api.security.images import ValidatedImage, detect_image_content_type
 from krishinetra_api.services.crops import validate_crop_selection
@@ -153,3 +154,21 @@ def get_farmer_report_image(
         raise ReportImageNotFound("Report image not found.") from None
     media_type = detect_image_content_type(data)
     return data, media_type
+
+
+def update_report_crop(
+    session: Session,
+    *,
+    report_id: UUID,
+    user_id: UUID,
+    crop_id: UUID,
+) -> Report:
+    """Update the crop on an owned report and clear stale predictions for re-screening."""
+    report = get_farmer_report(session, report_id=report_id, user_id=user_id)
+    crop, _ = validate_crop_selection(session, crop_id=crop_id, crop_variety_id=None)
+    with write_transaction(session):
+        report.crop_id = crop.id
+        report.crop_variety_id = None
+        session.execute(delete(Prediction).where(Prediction.report_id == report.id))
+        session.flush()
+    return get_farmer_report(session, report_id=report.id, user_id=user_id)

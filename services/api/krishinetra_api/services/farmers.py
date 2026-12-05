@@ -36,6 +36,9 @@ def create_farmer_profile(
     taluk: str | None,
     district: str | None,
     state: str,
+    farm_latitude: float | None = None,
+    farm_longitude: float | None = None,
+    preferred_language: str | None = None,
 ) -> FarmerProfile:
     """Create a farmer profile owned strictly by the authenticated user."""
     existing = session.scalar(select(FarmerProfile.id).where(FarmerProfile.user_id == user.id))
@@ -50,9 +53,13 @@ def create_farmer_profile(
         taluk=taluk,
         district=district,
         state=state,
+        farm_latitude=farm_latitude,
+        farm_longitude=farm_longitude,
     )
     try:
         with write_transaction(session):
+            if preferred_language is not None:
+                user.preferred_language = preferred_language
             session.add(profile)
             session.flush()
     except IntegrityError:
@@ -71,6 +78,9 @@ def update_farmer_profile(
     state: str,
     display_name: str | None = None,
     preferred_language: str | None = None,
+    farm_latitude: float | None = None,
+    farm_longitude: float | None = None,
+    update_coordinates: bool = False,
 ) -> FarmerProfile:
     """Update the authenticated user's own farmer profile transactionally."""
     profile = get_farmer_profile(session, user_id=user.id)
@@ -80,9 +90,38 @@ def update_farmer_profile(
         profile.taluk = taluk
         profile.district = district
         profile.state = state
+        if update_coordinates:
+            profile.farm_latitude = farm_latitude
+            profile.farm_longitude = farm_longitude
         if display_name is not None:
             user.display_name = display_name
         if preferred_language is not None:
             user.preferred_language = preferred_language
+        session.flush()
+    return profile
+
+
+def upsert_farmer_location(
+    session: Session,
+    *,
+    user: User,
+    latitude: float,
+    longitude: float,
+) -> FarmerProfile:
+    """Save or update verified farm coordinates for the authenticated farmer."""
+    profile = session.scalar(select(FarmerProfile).where(FarmerProfile.user_id == user.id))
+    with write_transaction(session):
+        if profile is None:
+            profile = FarmerProfile(
+                id=uuid4(),
+                user_id=user.id,
+                state="Karnataka",
+                farm_latitude=latitude,
+                farm_longitude=longitude,
+            )
+            session.add(profile)
+        else:
+            profile.farm_latitude = latitude
+            profile.farm_longitude = longitude
         session.flush()
     return profile

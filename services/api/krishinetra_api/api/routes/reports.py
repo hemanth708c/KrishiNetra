@@ -15,6 +15,7 @@ from krishinetra_api.api.dependencies import require_farmer
 from krishinetra_api.api.schemas.farmer import ErrorResponse
 from krishinetra_api.api.schemas.report import (
     ReportCreateRequest,
+    ReportCropUpdateRequest,
     ReportImageUploadResponse,
     ReportListResponse,
     ReportResponse,
@@ -41,6 +42,7 @@ from krishinetra_api.services.reports import (
     get_farmer_report,
     get_farmer_report_image,
     list_farmer_reports,
+    update_report_crop,
 )
 from krishinetra_api.services.storage import ImageStorage, StorageError
 
@@ -455,3 +457,44 @@ def get_my_report_image(
             "X-Content-Type-Options": "nosniff",
         },
     )
+
+
+@router.patch(
+    "/{report_id}/crop",
+    response_model=ReportResponse,
+    summary="Update selected crop on an owned report",
+    description=(
+        "Update the crop on an owned report (for example, confirming a model-detected crop)."
+    ),
+    responses={
+        **_AUTH_RESPONSES,
+        404: {"model": ErrorResponse, "description": "Report or crop not found."},
+        422: {"model": ErrorResponse, "description": "Invalid crop selection."},
+        503: {"model": ErrorResponse, "description": "Database unavailable."},
+    },
+)
+def update_my_report_crop(
+    report_id: UUID,
+    payload: ReportCropUpdateRequest,
+    user: Annotated[User, Depends(require_farmer)],
+    session: Annotated[Session, Depends(get_db)],
+) -> ReportResponse:
+    try:
+        report = update_report_crop(
+            session,
+            report_id=report_id,
+            user_id=user.id,
+            crop_id=payload.crop_id,
+        )
+    except (ReportNotFound, CropNotFound) as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from None
+    except InvalidCropSelection as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(exc)
+        ) from None
+    except SQLAlchemyError:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Unable to update report crop.",
+        ) from None
+    return _to_report_response(report)
